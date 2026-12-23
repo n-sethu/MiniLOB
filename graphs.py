@@ -14,7 +14,7 @@ df = df.sort_values("system_time").reset_index(drop=True)
 # ------------------------
 # 2. Create labels (10s ahead)
 # ------------------------
-horizon = 10  # lookahead = 10 rows
+horizon = 10  # lookahead = 20 rows
 df["future_midpoint"] = df["midpoint"].shift(-horizon)
 df["label"] = (df["future_midpoint"] > df["midpoint"]).astype(int)
 df = df.dropna().reset_index(drop=True)
@@ -37,7 +37,7 @@ print("First 10 features:", features[:10])
 # ------------------------
 # 3. Turn into sequences
 # ------------------------
-timesteps = 20  # how many past steps to use as input
+timesteps = 10  # how many past steps to use as input
 
 def create_sequences(X, y, timesteps):
     Xs, ys = [], []
@@ -94,3 +94,8 @@ plt.plot(history.history["accuracy"], label="train_acc")
 plt.plot(history.history["val_accuracy"], label="val_acc")
 plt.legend()
 plt.show()
+
+
+#Depth Chart
+
+
