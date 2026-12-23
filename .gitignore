@@ -4,6 +4,7 @@
 *.o
 
 # Data: never commit market data or generated features.
+/data/
 # Nasdaq ITCH files are 3-16 GB each; stream them instead (see README).
 *.csv
 *.gz

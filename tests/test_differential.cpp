@@ -14,6 +14,7 @@
 #include <string>
 #include <vector>
 
+#include "book_types.hpp"
 #include "minilob/order_book.hpp"
 #include "naive_book.hpp"
 
@@ -41,13 +42,14 @@ struct Config {
   bool feed_ops = true;  // mix in add_resting / reduce / replace
 };
 
+template <class Book>
 void run(std::uint64_t seed, std::uint64_t ops, const Config& cfg) {
   std::mt19937_64 rng(seed);
   auto uniform = [&](std::int64_t lo, std::int64_t hi) {
     return std::uniform_int_distribution<std::int64_t>(lo, hi)(rng);
   };
 
-  OrderBook book;
+  Book book;
   NaiveBook ref;
   std::vector<OrderId> issued;  // every id ever used; many are no longer live
   OrderId next_id = 1;
@@ -188,25 +190,43 @@ std::uint64_t ops_per_seed() {
   return env_or("MINILOB_FUZZ_OPS", 200'000) / kSeeds;
 }
 
-TEST(Differential, MatchingEngineOnly) {
+template <class Book>
+class Differential : public ::testing::Test {};
+using Books = minilob::test::AllBooks;
+TYPED_TEST_SUITE(Differential, Books);
+
+TYPED_TEST(Differential, MatchingEngineOnly) {
   Config cfg;
   cfg.feed_ops = false;
   const std::uint64_t first = env_or("MINILOB_FUZZ_SEED", 1);
-  for (std::uint64_t s = first; s < first + kSeeds / 2; ++s) run(s, ops_per_seed(), cfg);
+  for (std::uint64_t s = first; s < first + kSeeds / 2; ++s) {
+    run<TypeParam>(s, ops_per_seed(), cfg);
+  }
 }
 
-TEST(Differential, AllOperations) {
+TYPED_TEST(Differential, AllOperations) {
   const std::uint64_t first = env_or("MINILOB_FUZZ_SEED", 1) + 1000;
-  for (std::uint64_t s = first; s < first + kSeeds / 2; ++s) run(s, ops_per_seed(), Config{});
+  for (std::uint64_t s = first; s < first + kSeeds / 2; ++s) {
+    run<TypeParam>(s, ops_per_seed(), Config{});
+  }
 }
 
-TEST(Differential, NarrowBandDeepQueues) {
+TYPED_TEST(Differential, NarrowBandDeepQueues) {
   // Few price levels and small sizes: long queues, many partial fills.
   Config cfg;
   cfg.band = 2;
   cfg.max_qty = 10;
   cfg.target_orders = 100;
-  run(env_or("MINILOB_FUZZ_SEED", 1) + 2000, ops_per_seed(), cfg);
+  run<TypeParam>(env_or("MINILOB_FUZZ_SEED", 1) + 2000, ops_per_seed(), cfg);
+}
+
+TYPED_TEST(Differential, WideBandManyLevels) {
+  // Hundreds of sparse levels: exercises level insert and erase away from the
+  // best price, where the flat books move the most data.
+  Config cfg;
+  cfg.band = 400;
+  cfg.target_orders = 800;
+  run<TypeParam>(env_or("MINILOB_FUZZ_SEED", 1) + 3000, ops_per_seed(), cfg);
 }
 
 }  // namespace

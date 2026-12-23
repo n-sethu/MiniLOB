@@ -95,6 +95,10 @@ class Replayer {
   const std::vector<Violation>& violations() const noexcept { return violations_; }
   bool market_hours() const noexcept { return market_hours_; }
   const SymbolState* find(std::string_view symbol) const;
+  // The tracked stock with this stock locate code, or nullptr.
+  const SymbolState* by_locate(std::uint16_t locate) const noexcept {
+    return by_locate_[locate].get();
+  }
   std::vector<const SymbolState*> symbols() const;
 
   // Handlers called by itch::decode.

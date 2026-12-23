@@ -33,6 +33,12 @@ target_link_libraries(minilob PUBLIC ZLIB::ZLIB PRIVATE minilob_warnings)
 add_executable(lob_replay apps/lob_replay.cpp)
 target_link_libraries(lob_replay PRIVATE minilob minilob_warnings)
 
+add_executable(lob_features apps/lob_features.cpp)
+target_link_libraries(lob_features PRIVATE minilob minilob_warnings)
+
+add_executable(lob_bench bench/bench_book.cpp)
+target_link_libraries(lob_bench PRIVATE minilob minilob_warnings)
+
 # Legacy converter for the crypto snapshot CSV, kept for the old experiments.
 add_executable(crypto_metrics tools/crypto_metrics.cpp)
 

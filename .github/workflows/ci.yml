@@ -13,7 +13,7 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install zlib
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y zlib1g-dev
@@ -24,7 +24,7 @@ jobs:
       - name: Test
         run: ctest --preset dev
       - name: Differential test against the naive book, 10 million operations
-        run: MINILOB_FUZZ_OPS=10000000 ./build/dev/minilob_tests --gtest_filter='Differential.*'
+        run: MINILOB_FUZZ_OPS=10000000 ./build/dev/minilob_tests --gtest_filter='Differential/*'
 
   sanitizers:
     name: AddressSanitizer + UBSan
@@ -34,7 +34,7 @@ jobs:
       CXX: clang++
       MINILOB_FUZZ_OPS: "1000000"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: sudo apt-get update && sudo apt-get install -y zlib1g-dev
       - run: cmake --workflow --preset asan
 
@@ -42,8 +42,8 @@ jobs:
     name: Format and test data
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: pip install clang-format==23.1.8
