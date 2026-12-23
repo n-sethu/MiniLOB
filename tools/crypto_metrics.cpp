@@ -1,12 +1,11 @@
-#include <fstream>  // For file stream operations (ifstream)
-#include <iostream> // For input/output operations
+#include <fstream>   // For file stream operations (ifstream)
+#include <iostream>  // For input/output operations
+#include <map>
 #include <sstream>
 #include <stdexcept>
-#include <string> // For string manipulation
+#include <string>  // For string manipulation
 #include <unordered_map>
-#include <vector> // To store parsed data
-#include <map>
-#include <fstream>
+#include <vector>  // To store parsed data
 
 using namespace std;
 
@@ -14,7 +13,7 @@ enum class EventType { LIMIT_ADD, CANCEL, TRADE };
 enum class Side { BUY, SELL };
 
 struct OrderEvent {
-  long long timestamp; // nanoseconds or microseconds
+  long long timestamp;  // nanoseconds or microseconds
   EventType type;
   Side side;
   double price;
@@ -23,8 +22,8 @@ struct OrderEvent {
 // Create the graph based on the distance between the bid ask spread
 
 struct LimitOrderBook {
-  map<double, int> bids; // descending by price
-  map<double, int> asks; // ascending by price
+  map<double, int> bids;  // descending by price
+  map<double, int> asks;  // ascending by price
 };
 
 struct LOBRow {
@@ -37,21 +36,17 @@ struct LOBRow {
   std::vector<double> asks_notional;
 };
 
-
-void write_metrics_csv(const std::vector<LOBRow> &rows,
-                       const std::string &filename) {
+void write_metrics_csv(const std::vector<LOBRow>& rows, const std::string& filename) {
   std::ofstream out(filename);
   out << "system_time,midpoint,spread,rel_spread,imbalance,weighted_bid_"
          "distance\n";
 
-  for (const auto &row : rows) {
+  for (const auto& row : rows) {
     double rel_spread = row.spread / row.midpoint;
 
     double bid_sum = 0, ask_sum = 0;
-    for (auto v : row.bids_notional)
-      bid_sum += v;
-    for (auto v : row.asks_notional)
-      ask_sum += v;
+    for (auto v : row.bids_notional) bid_sum += v;
+    for (auto v : row.asks_notional) ask_sum += v;
 
     double imbalance = (bid_sum - ask_sum) / (bid_sum + ask_sum);
 
@@ -62,24 +57,29 @@ void write_metrics_csv(const std::vector<LOBRow> &rows,
     }
     weighted_bid_dist /= bid_norm;
 
-    out << row.system_time << "," << row.midpoint << "," << row.spread << ","
-        << rel_spread << "," << imbalance << "," << weighted_bid_dist << "\n";
+    out << row.system_time << "," << row.midpoint << "," << row.spread << "," << rel_spread << ","
+        << imbalance << "," << weighted_bid_dist << "\n";
   }
 }
 
-
-
-int main() {
-  string f = "/Users/nikhilsethu1/Coding/LOBPractice/HFTCryptoLOBdata.csv";
+// Legacy converter for the crypto snapshot CSV that came before the ITCH
+// replay. Usage: crypto_metrics INPUT.csv [OUTPUT.csv]
+int main(int argc, char** argv) {
+  if (argc < 2 || argc > 3) {
+    cerr << "usage: crypto_metrics INPUT.csv [OUTPUT.csv]\n";
+    return 2;
+  }
+  const string f = argv[1];
+  const string out_path = argc == 3 ? argv[2] : "metrics_output.csv";
   ifstream inputFile;
   inputFile.open(f);
   if (!inputFile.is_open()) {
-        cerr << "Could not find file: HFTCryptoLOBdata.csv\n";
+    cerr << "Could not open file: " << f << "\n";
     return 1;
-}
+  }
 
   string line;
-  getline(inputFile, line); // header
+  getline(inputFile, line);  // header
   vector<string> labels;
   string token;
   istringstream tokenStream(line);
@@ -111,14 +111,10 @@ int main() {
 
     // Parse dynamic vectors
     for (int i = 0; i <= 14; i++) {
-      row.bids_distance.push_back(
-          stod(values[index["bids_distance_" + to_string(i)]]));
-      row.bids_notional.push_back(
-          stod(values[index["bids_notional_" + to_string(i)]]));
-      row.asks_distance.push_back(
-          stod(values[index["asks_distance_" + to_string(i)]]));
-      row.asks_notional.push_back(
-          stod(values[index["asks_notional_" + to_string(i)]]));
+      row.bids_distance.push_back(stod(values[index["bids_distance_" + to_string(i)]]));
+      row.bids_notional.push_back(stod(values[index["bids_notional_" + to_string(i)]]));
+      row.asks_distance.push_back(stod(values[index["asks_distance_" + to_string(i)]]));
+      row.asks_notional.push_back(stod(values[index["asks_notional_" + to_string(i)]]));
     }
 
     dataset.push_back(row);
@@ -127,7 +123,6 @@ int main() {
   inputFile.close();
 
   // Write processed metrics
-  write_metrics_csv(dataset, "metrics_output.csv");
-  cout << "Wrote metrics to metrics_output.csv\n";
-
+  write_metrics_csv(dataset, out_path);
+  cout << "Wrote metrics to " << out_path << "\n";
 }

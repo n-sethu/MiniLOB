@@ -1,4 +1,19 @@
-HFTCryptoLOBdata.csv
-/venv
-/.vscode
+# Build output
+/build/
+/a
+*.o
 
+# Data: never commit market data or generated features.
+# Nasdaq ITCH files are 3-16 GB each; stream them instead (see README).
+*.csv
+*.gz
+*.itch
+!tests/data/*.itch
+*.parquet
+
+# Environments and editors
+/venv/
+/.venv/
+/.vscode/
+.DS_Store
+__pycache__/

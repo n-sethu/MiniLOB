@@ -1,3 +1,5 @@
+import argparse
+
 import pandas as pd
 import numpy as np
 import tensorflow as tf
@@ -8,7 +10,11 @@ import matplotlib.pyplot as plt
 # ------------------------
 # 1. Load & sort
 # ------------------------
-df = pd.read_csv("HFTCryptoLOBdata.csv", parse_dates=["system_time"])
+parser = argparse.ArgumentParser(description="Train the CNN+LSTM on the crypto LOB snapshots.")
+parser.add_argument("csv", help="path to HFTCryptoLOBdata.csv")
+args = parser.parse_args()
+
+df = pd.read_csv(args.csv, parse_dates=["system_time"])
 df = df.sort_values("system_time").reset_index(drop=True)
 
 # ------------------------
